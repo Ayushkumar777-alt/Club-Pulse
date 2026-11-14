@@ -42,12 +42,12 @@ export default function UnauthorizedPage() {
       {/* Top Navbar */}
       <header className="max-w-5xl mx-auto w-full flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm shadow-blue-500/20 group-hover:bg-blue-700 transition-colors">
+          <div className="w-9 h-9 rounded-xl bg-[#F37021] flex items-center justify-center text-white shadow-sm shadow-orange-500/20 group-hover:bg-[#EA580C] transition-colors">
             <GraduationCap className="h-5 w-5" />
           </div>
           <div>
             <span className="text-base font-extrabold text-slate-900 tracking-tight leading-none block">
-              ClubPulse
+              Club<span className="text-[#F37021]">Pulse</span>
             </span>
             <span className="text-[10px] font-semibold text-slate-500 block">
               Campus Security
@@ -96,12 +96,12 @@ export default function UnauthorizedPage() {
             <span className="font-semibold text-slate-800">
               {currentUser?.email || "current session"}
             </span>
-            ) has <span className="font-bold text-blue-600">Student</span> access permissions and cannot view this panel.
+            ) has <span className="font-bold text-[#F37021]">Student</span> access permissions and cannot view this panel.
           </p>
 
           <div className="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-left text-xs space-y-2">
             <div className="flex items-center gap-2 text-slate-800 font-bold">
-              <Lock className="h-4 w-4 text-blue-600 shrink-0" />
+              <Lock className="h-4 w-4 text-[#F37021] shrink-0" />
               <span>How are Administrator accounts authorized?</span>
             </div>
             <p className="text-slate-500 text-[11px] leading-relaxed">
@@ -112,7 +112,7 @@ export default function UnauthorizedPage() {
           <div className="mt-8 flex flex-col sm:flex-row items-center gap-3">
             <Link
               href="/dashboard/student"
-              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2"
+              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl bg-[#F37021] hover:bg-[#EA580C] text-white font-bold text-xs shadow-md shadow-orange-500/20 transition-all flex items-center justify-center gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Student Portal</span>

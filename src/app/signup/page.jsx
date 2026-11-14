@@ -189,12 +189,12 @@ function SignupContent() {
         {/* Top Brand Logo */}
         <div className="relative z-10 flex items-center gap-3">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30 group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-2xl bg-[#F37021] flex items-center justify-center text-white shadow-lg shadow-orange-500/30 group-hover:scale-105 transition-transform">
               <GraduationCap className="h-6 w-6" />
             </div>
             <div>
               <h1 className="text-xl font-extrabold tracking-tight text-white leading-tight">
-                ClubPulse
+                Club<span className="text-[#F37021]">Pulse</span>
               </h1>
               <p className="text-[11px] font-medium tracking-wide text-blue-200 uppercase">
                 Discover · Join · Contribute

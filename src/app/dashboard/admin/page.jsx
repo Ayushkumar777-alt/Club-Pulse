@@ -423,12 +423,12 @@ function AdminDashboardContent() {
         <div>
           {/* Top Brand Logo */}
           <Link href="/" className="flex items-center gap-3 px-3 py-3 mb-6 group cursor-pointer">
-            <div className="w-9 h-9 rounded-2xl bg-[#D2F863] flex items-center justify-center text-slate-950 font-black shadow-md shadow-[#D2F863]/20">
+            <div className="w-9 h-9 rounded-2xl bg-[#F37021] flex items-center justify-center text-white font-black shadow-md shadow-orange-500/20 group-hover:bg-[#EA580C] transition-colors">
               <GraduationCap className="h-5 w-5" />
             </div>
             <div>
               <span className={`text-xl font-black tracking-tight leading-none block ${isDark ? "text-white" : "text-slate-900"}`}>
-                ClubPulse<span className="text-[#D2F863]">.</span>
+                Club<span className="text-[#F37021]">Pulse</span>
               </span>
               <span className="text-[10px] font-bold text-slate-400 tracking-wider uppercase block mt-0.5">
                 Dean Console
@@ -1148,7 +1148,7 @@ function AdminDashboardContent() {
               isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200/90 text-slate-900"
             }`}>
               <div className="flex items-start gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-blue-500/20">
+                <div className="w-16 h-16 rounded-2xl bg-[#F37021] flex items-center justify-center text-white shrink-0 shadow-md shadow-orange-500/20">
                   <GraduationCap className="h-8 w-8" />
                 </div>
                 <div className="space-y-1">

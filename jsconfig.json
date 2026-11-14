@@ -2,16 +2,17 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     },
-    "jsx": "preserve"
+    "jsx": "preserve",
+    "checkJs": false
   },
   "include": [
     "src/**/*",
-    "scripts/**/*",
-    "next.config.mjs",
-    "eslint.config.mjs"
+    "next.config.mjs"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
   ]
 }

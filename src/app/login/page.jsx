@@ -238,12 +238,12 @@ function LoginContent() {
 
         {/* Top Brand Logo */}
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-600 dark:bg-gradient-to-tr dark:from-[#FF007F] dark:to-[#7B2CBF] flex items-center justify-center text-white shadow-lg shadow-blue-600/30 dark:shadow-[0_0_20px_rgba(255,0,127,0.5)]">
+          <div className="w-10 h-10 rounded-2xl bg-[#F37021] dark:bg-gradient-to-tr dark:from-[#FF007F] dark:to-[#7B2CBF] flex items-center justify-center text-white shadow-lg shadow-orange-500/30 dark:shadow-[0_0_20px_rgba(255,0,127,0.5)]">
             <GraduationCap className="h-6 w-6" />
           </div>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-white leading-tight">
-              Club<span className="text-blue-400 dark:text-[#FF007F]">Pulse</span>
+              Club<span className="text-[#F37021] dark:text-[#FF007F]">Pulse</span>
             </h1>
             <p className="text-[11px] font-medium tracking-wide text-blue-200 dark:text-[#00F0FF] uppercase">
               Discover · Join · Contribute

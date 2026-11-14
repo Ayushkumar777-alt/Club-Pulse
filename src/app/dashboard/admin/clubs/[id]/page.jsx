@@ -161,12 +161,12 @@ export default function AdminClubContributionsPage() {
         <div>
           {/* Top Brand Logo */}
           <div className="p-6 pb-5 flex items-center gap-3 border-b border-slate-800/80">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+            <div className="w-9 h-9 rounded-xl bg-[#F37021] flex items-center justify-center text-white shadow-md shadow-orange-500/20">
               <Shield className="h-5 w-5" />
             </div>
             <div>
               <span className="text-base font-extrabold text-white tracking-tight leading-none block">
-                ClubPulse
+                Club<span className="text-[#F37021]">Pulse</span>
               </span>
               <span className="text-[11px] font-medium text-slate-400 block mt-0.5">
                 Admin Panel
@@ -262,7 +262,7 @@ export default function AdminClubContributionsPage() {
         {/* CLUB HEADER CARD */}
         <section className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-blue-500/20">
+            <div className="w-16 h-16 rounded-2xl bg-[#F37021] flex items-center justify-center text-white shrink-0 shadow-md shadow-orange-500/20">
               <GraduationCap className="h-8 w-8" />
             </div>
             <div className="space-y-1">

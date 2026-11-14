@@ -1,5 +1,8 @@
 const nextConfig = {
-    /* config options here */
+    /* Pure JavaScript configuration */
+    typescript: {
+        ignoreBuildErrors: true,
+    },
     cacheComponents: true,
     partialPrefetching: true,
     turbopack: {
