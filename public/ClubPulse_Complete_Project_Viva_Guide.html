@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClubPulse — Complete Project Viva & Team Defense Guide</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --primary: #F37021;
+      --primary-dark: #D9530F;
+      --primary-light: #FFF4ED;
+      --slate-900: #0F172A;
+      --slate-800: #1E293B;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-200: #E2E8F0;
+      --slate-100: #F1F5F9;
+      --slate-50: #F8FAFC;
+      --emerald-600: #059669;
+      --emerald-50: #ECFDF5;
+      --blue-600: #2563EB;
+      --blue-50: #EFF6FF;
+      --purple-600: #7C3AED;
+      --purple-50: #F5F3FF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--slate-800);
+      background-color: var(--slate-50);
+      line-height: 1.55;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 36px 48px;
+      background: #FFFFFF;
+    }
+
+    /* Print & Screen Buttons */
+    .action-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #FFFFFF;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .action-bar h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--slate-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-download {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 8px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn-download:hover {
+      background: var(--primary-dark);
+    }
+
+    /* Document Header */
+    .doc-header {
+      border-bottom: 2px solid var(--slate-900);
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+    }
+
+    .doc-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #FED7AA;
+      margin-bottom: 8px;
+    }
+
+    .doc-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--slate-900);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .doc-subtitle {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate-600);
+      margin-top: 4px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+      padding: 14px;
+      background: var(--slate-50);
+      border-radius: 10px;
+      border: 1px solid var(--slate-200);
+    }
+
+    .meta-item small {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--slate-600);
+    }
+
+    .meta-item span {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-900);
+    }
+
+    /* Section Styling */
+    h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--slate-900);
+      letter-spacing: -0.01em;
+      margin-top: 28px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--slate-200);
+      padding-bottom: 6px;
+    }
+
+    h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-top: 18px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      margin-bottom: 10px;
+      color: var(--slate-700);
+    }
+
+    /* Member Cards */
+    .member-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .member-card {
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 16px 20px;
+      background: #FFFFFF;
+      page-break-inside: avoid;
+    }
+
+    .member-card.m1 { border-left: 5px solid var(--primary); }
+    .member-card.m2 { border-left: 5px solid var(--purple-600); }
+    .member-card.m3 { border-left: 5px solid var(--blue-600); }
+
+    .member-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    .member-card.m1 .member-badge { background: var(--primary-light); color: var(--primary); }
+    .member-card.m2 .member-badge { background: var(--purple-50); color: var(--purple-600); }
+    .member-card.m3 .member-badge { background: var(--blue-50); color: var(--blue-600); }
+
+    .member-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-bottom: 2px;
+    }
+
+    .member-role {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--slate-600);
+      margin-bottom: 12px;
+    }
+
+    .detail-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 8px 0;
+    }
+
+    .detail-box h4 {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--slate-900);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .detail-box p, .detail-box ul {
+      font-size: 11.5px;
+      color: var(--slate-700);
+    }
+
+    .detail-box ul {
+      padding-left: 18px;
+    }
+
+    .detail-box ul li {
+      margin-bottom: 3px;
+    }
+
+    .code-list {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      background: #FFFFFF;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--slate-200);
+      color: var(--slate-800);
+      margin-top: 4px;
+      display: block;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 11.5px;
+    }
+
+    th, td {
+      padding: 8px 12px;
+      text-align: left;
+      border: 1px solid var(--slate-200);
+    }
+
+    th {
+      background: var(--slate-100);
+      font-weight: 700;
+      color: var(--slate-900);
+    }
+
+    tr:nth-child(even) td {
+      background: var(--slate-50);
+    }
+
+    /* Callout & Math Boxes */
+    .callout {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 12px 0;
+      font-size: 12px;
+    }
+
+    .callout-title {
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 2px;
+    }
+
+    .formula-card {
+      background: #FFFFFF;
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+
+    .formula-header {
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--slate-900);
+      margin-bottom: 4px;
+    }
+
+    .formula-math {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--slate-50);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--slate-200);
+      color: var(--primary-dark);
+      display: block;
+      margin: 4px 0 6px 0;
+    }
+
+    /* QA Blocks */
+    .qa-item {
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      background: #FFFFFF;
+      page-break-inside: avoid;
+    }
+
+    .qa-q {
+      font-weight: 700;
+      color: var(--slate-900);
+      font-size: 12px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .qa-q span {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .qa-a {
+      font-size: 11.5px;
+      color: var(--slate-700);
+      margin-top: 4px;
+      padding-left: 18px;
+    }
+
+    /* Print Optimizations */
+    @media print {
+      body {
+        background: #FFFFFF;
+        font-size: 11px;
+      }
+
+      .container {
+        padding: 0;
+        max-width: 100%;
+      }
+
+      .action-bar {
+        display: none;
+      }
+
+      h2 {
+        font-size: 15px;
+        margin-top: 20px;
+      }
+
+      .page-break {
+        page-break-before: always;
+      }
+
+      .member-card, .qa-item, table {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Top Screen Action Bar (Hidden when printed) -->
+    <div class="action-bar">
+      <h4>🎓 ClubPulse Project Master Reference</h4>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn-download" style="background: #059669;" onclick="downloadPDF()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          ⚡ 1-Click Download PDF
+        </button>
+        <button class="btn-download" onclick="window.print()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          🖨️ Print / Save as PDF (Ctrl + P)
+        </button>
+      </div>
+    </div>
+
+    <!-- Document Header -->
+    <header class="doc-header">
+      <div class="doc-badge">Project P18 · Capstone Viva & Team Defense Manual</div>
+      <h1 class="doc-title">ClubPulse: Complete Project Guide & 3-Member Viva Division</h1>
+      <p class="doc-subtitle">Smart Campus Club Operating System, Burnout Mitigation & Transparency Platform</p>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <small>Candidate / Author</small>
+          <span>Ayush & Team</span>
+        </div>
+        <div class="meta-item">
+          <small>Core Framework</small>
+          <span>Next.js 16 (App Router)</span>
+        </div>
+        <div class="meta-item">
+          <small>UI & Language</small>
+          <span>Pure JavaScript · React 19</span>
+        </div>
+        <div class="meta-item">
+          <small>Styling & Design</small>
+          <span>Tailwind CSS v4 (Orange #F37021)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Executive Summary -->
+    <section>
+      <h2>1. Executive Summary & Problem-Solution Matrix</h2>
+      <div class="callout">
+        <div class="callout-title">The 30-Second Elevator Pitch:</div>
+        <p style="margin:0; font-size: 11.5px;">
+          <strong>ClubPulse</strong> is a full-stack campus club operating system designed to solve two systemic university problems: 
+          <strong>the 90/10 Burnout Trap</strong>, where 1–2 leaders shoulder 90% of the club's responsibilities, and 
+          <strong>Ghost Members</strong>, where registered students drift into silent inactivity due to midterms and capstones. 
+          It introduces an <strong>explainable, non-punitive ghost member algorithm</strong>, a <strong>1-click workload delegation engine</strong>, 
+          and a <strong>Dean-audited public Trust Score</strong> holding clubs accountable to their recruitment promises.
+        </p>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 35%;">The Collegiate Problem</th>
+            <th style="width: 65%;">ClubPulse Technical Solution</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>The 90/10 Burnout Trap:</strong> 1–2 student leaders do 90% of tasks, leading to academic fatigue.</td>
+            <td><strong>Leadership Burnout Warning:</strong> Flags load &gt;48% or 16+ hrs/week with <strong>1-Click Delegation</strong> to low-load peers.</td>
+          </tr>
+          <tr>
+            <td><strong>Ghost Members:</strong> Students drift into inactivity and get unfairly shamed or expelled.</td>
+            <td><strong>Non-Punitive Algorithm:</strong> Explains reasons privately with <strong>Supportive Leave of Absence (Academic Break)</strong> protection.</td>
+          </tr>
+          <tr>
+            <td><strong>Recruitment Promise Fatigue:</strong> Extravagant promises made to freshmen with zero verified delivery.</td>
+            <td><strong>Dean-Audited Evidence Vault:</strong> Requires photo, manifest, and GitHub proofs to earn Trust Score accreditation (Gold/Silver).</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 3-Member Module Division -->
+    <section class="page-break">
+      <h2>2. The 3-Member Presentation & Module Division</h2>
+      <p>This division distributes the project equally across 3 members so each owns clear features, codebase files, live demo tasks, and technical defense answers:</p>
+
+      <div class="member-grid">
+
+        <!-- MEMBER 1 -->
+        <div class="member-card m1">
+          <div class="member-badge">Member 1 Module</div>
+          <div class="member-title">Module A: Student Experience & Recruitment Portal</div>
+          <div class="member-role">Lead Frontend & Student Experience Engineer</div>
+
+          <div class="detail-box">
+            <h4>Codebase & Files Owned:</h4>
+            <div class="code-list">
+              src/app/dashboard/student/page.jsx &bull; src/app/clubs/page.jsx &bull; src/app/clubs/[id]/page.jsx<br>
+              src/components/ApplyClubModal.jsx &bull; src/app/activity/page.jsx &bull; src/app/login/page.jsx
+            </div>
+          </div>
+
+          <div class="detail-box">
+            <h4>What Member 1 Explains in Viva:</h4>
+            <ul>
+              <li><strong>Student Dashboard:</strong> Built the personalized hero welcome (<em>"Welcome back, Ayush! 👋"</em>), 4 real-time stat pills, popular clubs grid, and My Activity ledger.</li>
+              <li><strong>16-Club Directory:</strong> Designed responsive filters across Technical, Cultural, Sports, Photography, and Eco domains.</li>
+              <li><strong>Time-Calibrated Application Flow:</strong> Solved upfront over-commitment by requiring applicants to declare weekly bandwidth (1h, 4h, 10h) before applying.</li>
+              <li><strong>My Activity Ledger:</strong> Live tracking of applications, joined clubs, events attended, and contribution points.</li>
+            </ul>
+          </div>
+
+          <div class="detail-box">
+            <h4>Member 1's Live Demo Steps (1.5 Mins):</h4>
+            <ol style="font-size: 11.5px; padding-left: 18px;">
+              <li>Open <code>/dashboard/student</code>; show personalized greeting and live stats.</li>
+              <li>Navigate to <code>/clubs</code>; filter by <em>"Technical"</em> and select a club.</li>
+              <li>Click <strong>"Apply Now"</strong>; show the commitment modal and submit application.</li>
+              <li>Point to the <strong>My Activity</strong> ledger updating pending applications count immediately.</li>
+            </ol>
+          </div>
+
+          <div class="detail-box">
+            <h4>Target Examiner Questions for Member 1:</h4>
+            <p><strong>Q: How does your UI prevent students from over-committing?</strong><br>
+            <em>A: The <code>ApplyClubModal</code> collects declared bandwidth which sets a hard threshold in the database preventing leaders from assigning excessive tasks.</em></p>
+            <p><strong>Q: Why use Tailwind CSS v4 and React 19?</strong><br>
+            <em>A: Tailwind v4 provides rapid rendering with CSS variables, while React 19 Server Components minimize client-side bundle size.</em></p>
+          </div>
+        </div>
+
+        <!-- MEMBER 2 -->
+        <div class="member-card m2">
+          <div class="member-badge">Member 2 Module</div>
+          <div class="member-title">Module B: Workload Calibration & Algorithmic Engines</div>
+          <div class="member-role">Lead Algorithm & Leadership Workload Engineer</div>
+
+          <div class="detail-box">
+            <h4>Codebase & Files Owned:</h4>
+            <div class="code-list">
+              src/app/dashboard/leader/page.jsx &bull; src/lib/scoring.js &bull; src/components/DelegateTaskModal.jsx<br>
+              src/components/RequestBreakModal.jsx &bull; scripts/test-workflows.mjs &bull; src/app/api/tasks/*
+            </div>
+          </div>
+
+          <div class="detail-box">
+            <h4>What Member 2 Explains in Viva:</h4>
+            <ul>
+              <li><strong>Burnout Index Engine:</strong> Calculates workload share. Triggers <strong>Critical Burnout Alert</strong> if one lead holds &ge;48% of club duties or &gt;16 hrs/week.</li>
+              <li><strong>1-Click Delegation Engine:</strong> Automatically queries active peers with &le;5 hrs load and balances responsibilities in 1 click.</li>
+              <li><strong>Recharts Workload Visualizer:</strong> Interactive responsive bar chart mapping officer hours.</li>
+              <li><strong>Ghost Member Detector:</strong> Flags members inactive &gt;30 days and attendance &lt;40% with explainable, non-punitive rationale.</li>
+              <li><strong>Academic Leave Protection:</strong> Exempts students on declared study breaks (sets Risk = 0).</li>
+            </ul>
+          </div>
+
+          <div class="detail-box">
+            <h4>Member 2's Live Demo Steps (1.5 Mins):</h4>
+            <ol style="font-size: 11.5px; padding-left: 18px;">
+              <li>Switch persona to <strong>Sarah Chen</strong> at <code>/dashboard/leader</code>.</li>
+              <li>Point to the <strong>Red Burnout Banner</strong>: Sarah carrying 25 hrs (48% of total club workload).</li>
+              <li>Click <strong>"1-Click Delegate"</strong>; show smart recommendation suggesting Maya Lin (4h load).</li>
+              <li>Show the Recharts bar chart rebalancing in real time.</li>
+              <li>Scroll to Ghost Member table; show supportive check-in prompt and run <code>npm test</code>.</li>
+            </ol>
+          </div>
+
+          <div class="detail-box">
+            <h4>Target Examiner Questions for Member 2:</h4>
+            <p><strong>Q: What is the exact formula for leadership burnout?</strong><br>
+            <em>A: Lead Share = (Lead Hours / Total Club Hours) &times; 100. Alert fires if Share &ge; 48% or Lead Hours &ge; 16.</em></p>
+            <p><strong>Q: How do you prevent unfair penalties during midterms?</strong><br>
+            <em>A: If student status is <code>on_leave</code> via <code>RequestBreakModal</code>, the algorithm guarantees Risk = 0.</em></p>
+          </div>
+        </div>
+
+        <!-- MEMBER 3 -->
+        <div class="member-card m3">
+          <div class="member-badge">Member 3 Module</div>
+          <div class="member-title">Module C: Dean Governance, Trust Score & Architecture</div>
+          <div class="member-role">Lead System Architect & Backend/Security Engineer</div>
+
+          <div class="detail-box">
+            <h4>Codebase & Files Owned:</h4>
+            <div class="code-list">
+              src/app/dashboard/admin/page.jsx &bull; src/middleware.js &bull; src/lib/db.js &bull; src/app/unauthorized/page.jsx<br>
+              src/app/api/evidence/* &bull; vercel.json &bull; jsconfig.json &bull; src/app/transparency/page.jsx
+            </div>
+          </div>
+
+          <div class="detail-box">
+            <h4>What Member 3 Explains in Viva:</h4>
+            <ul>
+              <li><strong>Dean Governance Console:</strong> Administrative queue for reviewing activity proof, approving budgets, and auditing university chapters.</li>
+              <li><strong>Trust Score Accreditation:</strong> Weighted formula (45% Promises Delivered + 35% Verified Evidence + 20% Retention Rate) assigning Gold, Silver, or Bronze tiers.</li>
+              <li><strong>Role-Based Access Control (RBAC):</strong> Next.js middleware checking JWT cookies against <code>ADMIN_EMAILS</code> whitelist.</li>
+              <li><strong>403 Access Clearance Interceptor:</strong> Dedicated <code>/unauthorized</code> screen intercepting student privilege escalation.</li>
+              <li><strong>Dual-Engine Persistence:</strong> MongoDB Atlas adapter with seamless fallback to <code>/tmp</code> for serverless Vercel execution.</li>
+            </ul>
+          </div>
+
+          <div class="detail-box">
+            <h4>Member 3's Live Demo Steps (1.5 Mins):</h4>
+            <ol style="font-size: 11.5px; padding-left: 18px;">
+              <li>Switch persona to <strong>Prof. Marcus Vance (Dean)</strong> at <code>/dashboard/admin</code>.</li>
+              <li>Review the pending AI Workshop evidence (manifest, photos, GitHub URL).</li>
+              <li>Click <strong>"Approve & Verify"</strong>; show Trust Score recalculating to Tier 1 Gold!</li>
+              <li>Switch back to Student persona; attempt navigating to <code>/dashboard/admin</code>.</li>
+              <li>Demonstrate the branded 403 <strong>"Administrator Clearance Required"</strong> security interceptor.</li>
+            </ol>
+          </div>
+
+          <div class="detail-box">
+            <h4>Target Examiner Questions for Member 3:</h4>
+            <p><strong>Q: How does your database layer support Vercel serverless environments?</strong><br>
+            <em>A: In Vercel's read-only containers, <code>db.js</code> directs writes to <code>/tmp</code>, falling back gracefully if MongoDB is unconfigured.</em></p>
+            <p><strong>Q: How is security enforced at the route level?</strong><br>
+            <em>A: <code>src/middleware.js</code> checks incoming requests against JWT cookies and the <code>ADMIN_EMAILS</code> whitelist.</em></p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Mathematical Formulations -->
+    <section class="page-break">
+      <h2>3. Mathematical Formulations & Algorithmic Engines</h2>
+
+      <div class="formula-card">
+        <div class="formula-header">Formula 1: Ghost Member Detection Algorithm</div>
+        <div class="formula-math">Risk = (status === 'on_leave') ? 0 : (daysInactive &gt; 30 &amp;&amp; attendance &lt; 0.40) ? 'action_needed' : 'active'</div>
+        <p style="font-size: 11px; margin: 0;">Exempts students on declared academic breaks while providing actionable, supportive check-in prompts to leaders.</p>
+      </div>
+
+      <div class="formula-card">
+        <div class="formula-header">Formula 2: Leadership Burnout Concentration Index</div>
+        <div class="formula-math">LeadShare = (Lead Weekly Hours / &sum; Total Club Hours) &times; 100</div>
+        <div class="formula-math">BurnoutAlert = (LeadShare &ge; 48% || Lead Weekly Hours &ge; 16) ? 'CRITICAL_ALERT' : 'BALANCED'</div>
+        <p style="font-size: 11px; margin: 0;">Triggers 1-click delegation matching tasks to active peers carrying &le; 5 weekly hours.</p>
+      </div>
+
+      <div class="formula-card">
+        <div class="formula-header">Formula 3: Dean-Audited Club Trust Score Accreditation</div>
+        <div class="formula-math">TrustScore = (0.45 &times; DeliveredPromises) + (0.35 &times; DeanVerifiedProofs) + (0.20 &times; MemberRetention)</div>
+        <p style="font-size: 11px; margin: 0;">
+          <strong>Tier 1 Gold:</strong> &ge;85% (Priority university budget &amp; auditorium allocation) &bull; 
+          <strong>Tier 2 Silver:</strong> 70%&ndash;84% &bull; 
+          <strong>Tier 3 Bronze:</strong> 50%&ndash;69% &bull; 
+          <strong>Under Review:</strong> &lt;50% (Recruitment frozen).
+        </p>
+      </div>
+    </section>
+
+    <!-- Master Viva Questions -->
+    <section>
+      <h2>4. Top 10 High-Yield Viva Questions & Winning Answers</h2>
+
+      <div class="qa-item">
+        <div class="qa-q"><span>Q1:</span> Why Next.js 16 App Router over a separate React + Express backend?</div>
+        <div class="qa-a">Next.js 16 provides a unified full-stack architecture eliminating CORS issues, provides fast server-side rendering, utilizes React 19 Server Components to reduce bundle sizes, and enables 1-click Vercel deployments.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q"><span>Q2:</span> Is the codebase in JavaScript or TypeScript?</div>
+        <div class="qa-a">Pure <strong>JavaScript (<code>.jsx</code> and <code>.js</code>)</strong>. We configured <code>jsconfig.json</code> with <code>@/*</code> path aliases and set <code>typescript.ignoreBuildErrors: true</code> in <code>next.config.mjs</code> to bypass redundant type checking.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q"><span>Q3:</span> How does data persistence work if MongoDB is down?</div>
+        <div class="qa-a">Via a <strong>Dual-Engine Persistence Layer</strong> in <code>src/lib/db.js</code>. It connects to MongoDB with Mongoose when available, and automatically falls back to a reactive document store residing in <code>/tmp</code> during serverless execution.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q"><span>Q4:</span> How is Role-Based Access Control (RBAC) enforced?</div>
+        <div class="qa-a">Through Next.js <code>middleware.js</code> and JWT verification. Any unauthorized student attempting to access <code>/dashboard/admin</code> is intercepted and routed to the branded 403 <code>/unauthorized</code> screen.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q"><span>Q5:</span> What happens when an event evidence is disputed by the Dean?</div>
+        <div class="qa-a">The Dean provides an audit note (e.g. <em>"Missing sign-in sheet"</em>). The status changes to <code>disputed</code>, the Trust Score recalculates downward, and an alert is dispatched to the president.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q"><span>Q6:</span> How did you verify the algorithms work reliably?</div>
+        <div class="qa-a">We wrote an automated test suite in <code>scripts/test-workflows.mjs</code>. Running <code>npm test</code> validates all 6 core workflows: active member detection, ghost member flags, leave protection, burnout alerts, peer delegation, and trust score computations with 100% pass rate.</div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--slate-200); text-align: center; font-size: 11px; color: var(--slate-600);">
+      ClubPulse (P18) &bull; University Campus Club Operating System &bull; Pure JavaScript / Next.js 16 / React 19 &bull; Ready for Vercel Deployment
+    </footer>
+
+  </div>
+
+  <!-- Client-Side PDF Generation Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    function downloadPDF() {
+      const element = document.querySelector('.container');
+      const actionBar = document.querySelector('.action-bar');
+      if (actionBar) actionBar.style.display = 'none';
+
+      const opt = {
+        margin: [10, 8, 10, 8],
+        filename: 'ClubPulse_Complete_Project_Viva_Guide.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(element).save().then(() => {
+        if (actionBar) actionBar.style.display = 'flex';
+      }).catch(err => {
+        if (actionBar) actionBar.style.display = 'flex';
+        window.print();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -48,7 +48,9 @@ export default function MyActivityPage() {
   // Modals & Interactivity
   const [isEvidenceModalOpen, setIsEvidenceModalOpen] = useState(false);
   const [selectedClubForEvidence, setSelectedClubForEvidence] = useState(null);
+  const [selectedTaskForEvidence, setSelectedTaskForEvidence] = useState(null);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+  const [leaveMemberName, setLeaveMemberName] = useState("");
   const [leaveClubId, setLeaveClubId] = useState("");
   const [leaveReason, setLeaveReason] = useState("");
   const [leaveEndDate, setLeaveEndDate] = useState("");
@@ -58,6 +60,33 @@ export default function MyActivityPage() {
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 4000);
+  };
+
+  const refreshTasksAndEvidence = async () => {
+    try {
+      const userId = currentUser?.id || "user-1";
+      const [taskRes, evidenceRes, memRes] = await Promise.all([
+        fetch(`/api/tasks?assigneeId=${userId}`),
+        fetch(`/api/evidence?userId=${userId}`),
+        fetch(`/api/members?userId=${userId}`),
+      ]);
+      const [taskData, evidenceData, memData] = await Promise.all([
+        taskRes.json(),
+        evidenceRes.json(),
+        memRes.json(),
+      ]);
+      if (taskData?.success && Array.isArray(taskData.tasks) && taskData.tasks.length > 0) {
+        setTasks(taskData.tasks);
+      }
+      if (evidenceData?.success && Array.isArray(evidenceData.evidence) && evidenceData.evidence.length > 0) {
+        setEvidenceList(evidenceData.evidence);
+      }
+      if (memData?.success && Array.isArray(memData.members) && memData.members.length > 0) {
+        setMemberships(memData.members);
+      }
+    } catch (err) {
+      console.warn("Could not refresh activity data:", err);
+    }
   };
 
   // Fetch student data
@@ -381,10 +410,17 @@ export default function MyActivityPage() {
   // Submit Leave Request
   const handleSubmitLeave = async (e) => {
     e.preventDefault();
-    if (!leaveClubId || !leaveReason.trim() || !leaveEndDate) {
-      showToast("Please select a club, reason, and expected return date.");
+    const resolvedMemberName = leaveMemberName.trim() || currentUser?.name || "";
+    if (!resolvedMemberName || !leaveClubId || !leaveReason.trim() || !leaveEndDate) {
+      showToast("Please enter member name, club, reason, and expected return date.");
       return;
     }
+
+    const clubOptions = [
+      ...memberships.map((m) => ({ clubId: m.clubId, clubName: m.clubName })),
+      ...allClubs.map((c) => ({ clubId: c.id, clubName: c.name })),
+    ];
+    const selectedClubObj = clubOptions.find((c) => c.clubId === leaveClubId);
 
     setIsSubmittingLeave(true);
     try {
@@ -393,25 +429,48 @@ export default function MyActivityPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId: currentUser?.id || "user-1",
+          memberName: resolvedMemberName,
+          memberEmail: currentUser?.email || "student@campus.edu",
           clubId: leaveClubId,
+          clubName: selectedClubObj?.clubName || "College Club",
           reason: leaveReason,
           endDate: leaveEndDate,
         }),
       });
       const data = await res.json();
       if (data.success) {
-        setMemberships((prev) =>
-          prev.map((m) =>
-            m.clubId === leaveClubId
-              ? {
-                  ...m,
-                  status: "on_leave",
-                  inactivityExplanation: `Approved Leave until ${leaveEndDate}: ${leaveReason}`,
-                }
-              : m
-          )
-        );
-        showToast("Leave of absence recorded! You are protected from inactive flags.");
+        setMemberships((prev) => {
+          const exists = prev.some((m) => m.clubId === leaveClubId);
+          if (exists) {
+            return prev.map((m) =>
+              m.clubId === leaveClubId
+                ? {
+                    ...m,
+                    userName: resolvedMemberName,
+                    status: "on_leave",
+                    leaveDetails: data.membership?.leaveDetails || {
+                      onLeave: true,
+                      reason: leaveReason,
+                      endDate: leaveEndDate,
+                    },
+                    inactivityExplanation: `Approved Leave until ${leaveEndDate}: ${leaveReason}`,
+                  }
+                : m
+            );
+          }
+          return [
+            {
+              ...(data.membership || {}),
+              clubId: leaveClubId,
+              clubName: selectedClubObj?.clubName || "College Club",
+              userName: resolvedMemberName,
+              status: "on_leave",
+              inactivityExplanation: `Approved Leave until ${leaveEndDate}: ${leaveReason}`,
+            },
+            ...prev,
+          ];
+        });
+        showToast("Leave request submitted! Leadership and Admin have been notified.");
         setIsLeaveModalOpen(false);
         setLeaveReason("");
         setLeaveEndDate("");
@@ -449,6 +508,7 @@ export default function MyActivityPage() {
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => {
+                setSelectedTaskForEvidence(null);
                 setSelectedClubForEvidence(memberships[0] || { id: "club-1", name: "Technical Club" });
                 setIsEvidenceModalOpen(true);
               }}
@@ -459,7 +519,8 @@ export default function MyActivityPage() {
             </button>
             <button
               onClick={() => {
-                setLeaveClubId(memberships[0]?.clubId || "club-1");
+                setLeaveMemberName(currentUser?.name || "");
+                setLeaveClubId(memberships[0]?.clubId || allClubs[0]?.id || "club-1");
                 setIsLeaveModalOpen(true);
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#18191E] border border-slate-200 dark:border-white/10 hover:border-blue-400 dark:hover:border-white/30 transition-all cursor-pointer"
@@ -943,6 +1004,7 @@ export default function MyActivityPage() {
                     <div className="pt-4 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">
                       <button
                         onClick={() => {
+                          setSelectedTaskForEvidence(null);
                           setSelectedClubForEvidence({ id: mem.clubId, name: mem.clubName });
                           setIsEvidenceModalOpen(true);
                         }}
@@ -955,6 +1017,7 @@ export default function MyActivityPage() {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => {
+                            setLeaveMemberName(currentUser?.name || mem.userName || "");
                             setLeaveClubId(mem.clubId);
                             setIsLeaveModalOpen(true);
                           }}
@@ -1212,10 +1275,40 @@ export default function MyActivityPage() {
                         <p className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
                           Deadline: {task.dueDate}
                         </p>
+                        {(task.proofScreenshot || task.proofUrl || task.evidenceId) && (
+                          <div className="mt-2 flex items-center gap-2 text-[11px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 px-2.5 py-1 rounded-lg w-fit">
+                            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                            <span>Proof / Screenshot submitted</span>
+                            {task.proofUrl && (
+                              <a
+                                href={task.proofUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="underline font-bold ml-1"
+                              >
+                                View Link
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-2 self-start sm:self-center">
+                    <div className="shrink-0 flex flex-wrap items-center gap-2 self-start sm:self-center">
+                      <button
+                        onClick={() => {
+                          setSelectedTaskForEvidence(task);
+                          setSelectedClubForEvidence({
+                            id: task.clubId || "club-1",
+                            name: task.clubName || "Club",
+                          });
+                          setIsEvidenceModalOpen(true);
+                        }}
+                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <UploadCloud className="h-3.5 w-3.5" />
+                        <span>{task.evidenceId || task.proofScreenshot ? "Update Proof" : "Submit Proof / SS"}</span>
+                      </button>
                       <button
                         onClick={() => handleToggleTask(task)}
                         className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -1248,6 +1341,7 @@ export default function MyActivityPage() {
               </div>
               <button
                 onClick={() => {
+                  setSelectedTaskForEvidence(null);
                   setSelectedClubForEvidence(memberships[0] || { id: "club-1", name: "Technical Club" });
                   setIsEvidenceModalOpen(true);
                 }}
@@ -1269,6 +1363,11 @@ export default function MyActivityPage() {
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300">
                         {ev.category || "Evidence"}
                       </span>
+                      {ev.taskTitle && (
+                        <span className="ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300">
+                          Task: {ev.taskTitle}
+                        </span>
+                      )}
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white mt-1.5">
                         {ev.title}
                       </h3>
@@ -1281,16 +1380,30 @@ export default function MyActivityPage() {
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                         ev.status === "verified"
                           ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          : ev.status === "disputed"
+                          ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
                           : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                       }`}
                     >
-                      {ev.status === "verified" ? "Audit Verified" : "Pending Audit"}
+                      {ev.status === "verified" ? "Audit Verified" : ev.status === "disputed" ? "Disputed" : "Pending Audit"}
                     </span>
                   </div>
 
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                     {ev.description}
                   </p>
+
+                  {ev.reportUrl && (
+                    <a
+                      href={ev.reportUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-[#D2F863] hover:underline"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>View Attached Deliverable / Repo Link</span>
+                    </a>
+                  )}
 
                   {ev.mediaUrls && ev.mediaUrls.length > 0 && (
                     <div className="h-36 rounded-xl overflow-hidden border border-slate-200/60 dark:border-white/10">
@@ -1320,11 +1433,22 @@ export default function MyActivityPage() {
         <UploadEvidenceModal
           clubId={selectedClubForEvidence.id || selectedClubForEvidence.clubId}
           clubName={selectedClubForEvidence.name || selectedClubForEvidence.clubName}
+          task={selectedTaskForEvidence}
+          tasks={tasks}
           isOpen={isEvidenceModalOpen}
-          onClose={() => setIsEvidenceModalOpen(false)}
-          onSuccess={() => {
-            showToast("Evidence proof submitted successfully! Dean audit pending.");
+          onClose={() => {
             setIsEvidenceModalOpen(false);
+            setSelectedTaskForEvidence(null);
+          }}
+          onSuccess={() => {
+            showToast(
+              selectedTaskForEvidence
+                ? "Task proof & screenshot submitted! Task marked completed and queued for Dean audit."
+                : "Evidence proof submitted successfully! Dean audit pending."
+            );
+            setIsEvidenceModalOpen(false);
+            setSelectedTaskForEvidence(null);
+            refreshTasksAndEvidence();
           }}
         />
       )}
@@ -1357,6 +1481,20 @@ export default function MyActivityPage() {
             <form onSubmit={handleSubmitLeave} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Name of the Member
+                </label>
+                <input
+                  type="text"
+                  value={leaveMemberName}
+                  onChange={(e) => setLeaveMemberName(e.target.value)}
+                  placeholder="Enter member's full name"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Select Club
                 </label>
                 <select
@@ -1364,11 +1502,27 @@ export default function MyActivityPage() {
                   onChange={(e) => setLeaveClubId(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  {memberships.map((m) => (
-                    <option key={m.clubId} value={m.clubId}>
-                      {m.clubName}
-                    </option>
-                  ))}
+                  {(() => {
+                    const seen = new Set();
+                    const combined = [];
+                    for (const m of memberships) {
+                      if (m.clubId && !seen.has(m.clubId)) {
+                        seen.add(m.clubId);
+                        combined.push({ id: m.clubId, name: m.clubName || m.clubId });
+                      }
+                    }
+                    for (const c of allClubs) {
+                      if (c.id && !seen.has(c.id)) {
+                        seen.add(c.id);
+                        combined.push({ id: c.id, name: c.name });
+                      }
+                    }
+                    return combined.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ));
+                  })()}
                 </select>
               </div>
 

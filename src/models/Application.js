@@ -8,6 +8,7 @@ const ApplicationSchema = new Schema({
     applicantAvatar: { type: String, default: "" },
     department: { type: String, required: true },
     year: { type: String, required: true },
+    roleApplied: { type: String, default: "General Member" },
     reason: { type: String, required: true },
     skills: [{ type: String }],
     weeklyHoursAvailable: { type: Number, required: true, min: 1 },

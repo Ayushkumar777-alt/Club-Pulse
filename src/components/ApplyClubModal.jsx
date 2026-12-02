@@ -5,6 +5,8 @@ import { X, Send, CheckCircle2, AlertCircle, Sparkles } from "lucide-react";
 
 export default function ApplyClubModal({ club, isOpen, onClose, onSuccess, initialRole }) {
   const { currentUser } = useAuth();
+  const [applicantName, setApplicantName] = useState(currentUser?.name || "");
+  const [applicantEmail, setApplicantEmail] = useState(currentUser?.email || "");
   const [reason, setReason] = useState("I am excited to contribute to the club's workshops, learn from peers, and support upcoming campus events.");
   const [skills, setSkills] = useState("Web Development, Event Operations, Teamwork");
   const [roleApplied, setRoleApplied] = useState(initialRole || "Core Team - Web Dev");
@@ -16,10 +18,21 @@ export default function ApplyClubModal({ club, isOpen, onClose, onSuccess, initi
     if (initialRole) setRoleApplied(initialRole);
   }, [initialRole]);
 
+  React.useEffect(() => {
+    if (isOpen && currentUser) {
+      setApplicantName((prev) => prev || currentUser.name || "");
+      setApplicantEmail((prev) => prev || currentUser.email || "");
+    }
+  }, [isOpen, currentUser]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!applicantName.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
     if (!reason.trim()) {
       setError("Please describe why you wish to join this club.");
       return;
@@ -40,8 +53,8 @@ export default function ApplyClubModal({ club, isOpen, onClose, onSuccess, initi
           userId: currentUser?.id || "user-1",
           clubId: club?.id || "club-1",
           clubName: club?.name || "Technical Club",
-          applicantName: currentUser?.name || "Ayush",
-          applicantEmail: currentUser?.email || "ayush@campus.edu",
+          applicantName: applicantName.trim(),
+          applicantEmail: applicantEmail.trim() || currentUser?.email || "student@campus.edu",
           applicantAvatar: currentUser?.avatar,
           department: currentUser?.department || "Computer Science",
           year: currentUser?.year || "2nd Year",
@@ -94,7 +107,35 @@ export default function ApplyClubModal({ club, isOpen, onClose, onSuccess, initi
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Member Name
+              </label>
+              <input
+                type="text"
+                required
+                value={applicantName}
+                onChange={(e) => setApplicantName(e.target.value)}
+                placeholder="Enter your full name"
+                className="w-full bg-slate-50 dark:bg-[#1C1E26] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                University Email
+              </label>
+              <input
+                type="email"
+                value={applicantEmail}
+                onChange={(e) => setApplicantEmail(e.target.value)}
+                placeholder="name@campus.edu"
+                className="w-full bg-slate-50 dark:bg-[#1C1E26] border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Position / Role

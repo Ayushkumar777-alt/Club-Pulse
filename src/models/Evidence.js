@@ -4,6 +4,8 @@ const EvidenceSchema = new Schema({
     clubName: { type: String, required: true },
     eventId: { type: String },
     eventTitle: { type: String },
+    taskId: { type: String },
+    taskTitle: { type: String },
     title: { type: String, required: true },
     description: { type: String, required: true },
     category: { type: String, required: true },

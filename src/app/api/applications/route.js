@@ -21,29 +21,43 @@ export async function GET(request) {
 export async function POST(request) {
     try {
         const body = await request.json();
-        const { userId, clubId, clubName, applicantName, applicantEmail, applicantAvatar, department, year, reason, skills, weeklyHoursAvailable, } = body;
+        const { userId, clubId, clubName, applicantName, applicantEmail, applicantAvatar, department, year, roleApplied, reason, skills, weeklyHoursAvailable, } = body;
         if (!userId || !clubId || !reason || !weeklyHoursAvailable) {
             return NextResponse.json({ success: false, error: "Missing required application fields" }, { status: 400 });
         }
-        // Check if already applied
+        const normalizedName = (applicantName || "Student Applicant").trim();
+        // Check if this exact applicant already has an open application for this club
         const existingApps = db.getApplications(clubId);
-        const duplicate = existingApps.find((a) => a.userId === userId && (a.status === "pending" || a.status === "under_review"));
+        const duplicate = existingApps.find((a) =>
+            a.userId === userId &&
+            (a.applicantName || "").trim().toLowerCase() === normalizedName.toLowerCase() &&
+            (a.status === "pending" || a.status === "under_review")
+        );
         if (duplicate) {
-            duplicate.reason = reason;
-            duplicate.skills = Array.isArray(skills) ? skills : [skills];
-            duplicate.weeklyHoursAvailable = Number(weeklyHoursAvailable);
-            duplicate.updatedAt = new Date().toISOString();
-            return NextResponse.json({ success: true, application: duplicate, updated: true });
+            const updated = db.updateApplication(duplicate.id, {
+                applicantName: normalizedName,
+                applicantEmail: applicantEmail || duplicate.applicantEmail || "student@campus.edu",
+                department: department || duplicate.department || "General Engineering",
+                year: year || duplicate.year || "1st Year",
+                roleApplied: roleApplied || duplicate.roleApplied || "General Member",
+                reason,
+                skills: Array.isArray(skills) ? skills : [skills],
+                weeklyHoursAvailable: Number(weeklyHoursAvailable),
+                appliedAt: new Date().toISOString().split("T")[0],
+                updatedAt: new Date().toISOString(),
+            });
+            return NextResponse.json({ success: true, application: updated, updated: true });
         }
         const application = db.createApplication({
             userId,
             clubId,
             clubName: clubName || "College Club",
-            applicantName: applicantName || "Student Applicant",
+            applicantName: normalizedName,
             applicantEmail: applicantEmail || "student@campus.edu",
             applicantAvatar: applicantAvatar || "",
             department: department || "General Engineering",
             year: year || "1st Year",
+            roleApplied: roleApplied || "General Member",
             reason,
             skills: Array.isArray(skills) ? skills : [skills],
             weeklyHoursAvailable: Number(weeklyHoursAvailable),

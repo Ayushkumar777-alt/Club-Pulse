@@ -31,7 +31,7 @@ export default function DelegateTaskModal({ task, members, isOpen, onClose, onSu
                 body: JSON.stringify({
                     newAssigneeId: targetMember.userId,
                     newAssigneeName: targetMember.userName,
-                    delegatedByName: currentUser.name,
+                    delegatedByName: currentUser?.name || "Club Leader",
                 }),
             });
             const data = await res.json();
@@ -108,7 +108,7 @@ export default function DelegateTaskModal({ task, members, isOpen, onClose, onSu
                   </p>
                 </div>
               </div>
-              <button type="button" onClick={() => handleDelegate(recommendedMember.userId)} disabled={isSubmitting} className="rounded-xl btn-gold px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-sm disabled:opacity-50">
+              <button type="button" onClick={() => handleDelegate(recommendedMember.userId)} disabled={isSubmitting} className="rounded-xl bg-amber-400 hover:bg-amber-300 btn-gold px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-sm disabled:opacity-50 cursor-pointer">
                 1-Click Delegate
               </button>
             </div>
@@ -149,7 +149,7 @@ export default function DelegateTaskModal({ task, members, isOpen, onClose, onSu
           <button type="button" onClick={onClose} className="rounded-xl border border-[#d97706]/30 bg-[#0b0d12] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-[#1a1f2c] hover:text-white transition-colors">
             Cancel
           </button>
-          <button type="button" onClick={() => handleDelegate()} disabled={isSubmitting || (!selectedAssigneeId && !recommendedMember)} className="inline-flex items-center gap-1.5 rounded-xl btn-gold px-4 py-2 text-xs font-semibold text-slate-950 shadow-md disabled:opacity-50">
+          <button type="button" onClick={() => handleDelegate()} disabled={isSubmitting || (!selectedAssigneeId && !recommendedMember)} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 btn-gold px-4 py-2 text-xs font-bold text-slate-950 shadow-md disabled:opacity-50 cursor-pointer">
             <ArrowRightLeft className="h-3.5 w-3.5"/>
             {isSubmitting ? "Delegating..." : "Confirm Delegation"}
           </button>

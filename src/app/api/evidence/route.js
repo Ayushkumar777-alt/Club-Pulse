@@ -25,7 +25,7 @@ export async function GET(request) {
 export async function POST(request) {
     try {
         const body = await request.json();
-        const { clubId, clubName, eventId, eventTitle, title, description, category, date, mediaUrls, reportUrl, attendanceCount, submittedBy, submittedByName, } = body;
+        const { clubId, clubName, eventId, eventTitle, taskId, taskTitle, title, description, category, date, mediaUrls, reportUrl, attendanceCount, submittedBy, submittedByName, } = body;
         if (!clubId || !title || !description || !submittedBy) {
             return NextResponse.json({ success: false, error: "Missing required evidence fields" }, { status: 400 });
         }
@@ -34,6 +34,8 @@ export async function POST(request) {
             clubName: clubName || "College Club",
             eventId,
             eventTitle,
+            taskId,
+            taskTitle,
             title,
             description,
             category: category || "Club Activity",

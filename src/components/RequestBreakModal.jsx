@@ -1,18 +1,30 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { X, Calendar, HeartHandshake, CheckCircle2 } from "lucide-react";
 export default function RequestBreakModal({ clubId, clubName, isOpen, onClose, onSuccess, }) {
     const { currentUser } = useAuth();
+    const [memberName, setMemberName] = useState(currentUser?.name || "");
     const [reason, setReason] = useState("Midterm & Final Exams");
     const [customReason, setCustomReason] = useState("");
-    const [endDate, setEndDate] = useState("2026-11-20");
+    const [endDate, setEndDate] = useState("2026-12-20");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [message, setMessage] = useState("");
+
+    useEffect(() => {
+        if (isOpen && currentUser?.name && !memberName) {
+            setMemberName(currentUser.name);
+        }
+    }, [isOpen, currentUser, memberName]);
+
     if (!isOpen)
         return null;
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!memberName.trim()) {
+            setMessage("Please enter the member's name.");
+            return;
+        }
         setIsSubmitting(true);
         setMessage("");
         const finalReason = reason === "Other" ? customReason : reason;
@@ -21,8 +33,11 @@ export default function RequestBreakModal({ clubId, clubName, isOpen, onClose, o
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    userId: currentUser.id,
+                    userId: currentUser?.id || "user-1",
+                    memberName: memberName.trim(),
+                    memberEmail: currentUser?.email || "member@campus.edu",
                     clubId,
+                    clubName,
                     reason: finalReason,
                     endDate,
                 }),
@@ -73,6 +88,13 @@ export default function RequestBreakModal({ clubId, clubName, isOpen, onClose, o
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Member Name
+            </label>
+            <input type="text" required value={memberName} onChange={(e) => setMemberName(e.target.value)} placeholder="Enter member's full name" className="w-full rounded-xl border border-[#d97706]/25 bg-[#0b0d12] p-2.5 text-xs text-white focus:border-[#f59e0b] focus:outline-none placeholder:text-slate-500"/>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
               Reason for Temporary Leave
             </label>
             <select value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-xl border border-[#d97706]/25 bg-[#0b0d12] p-2.5 text-xs text-white focus:border-[#f59e0b] focus:outline-none">
@@ -108,7 +130,7 @@ export default function RequestBreakModal({ clubId, clubName, isOpen, onClose, o
             <button type="button" onClick={onClose} className="rounded-xl border border-[#d97706]/30 bg-[#0b0d12] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-[#1a1f2c] hover:text-white transition-colors">
               Cancel
             </button>
-            <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-1.5 rounded-xl btn-gold px-4 py-2 text-xs font-semibold text-slate-950 shadow-md disabled:opacity-50">
+            <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 btn-gold px-4 py-2 text-xs font-bold text-slate-950 shadow-md disabled:opacity-50 cursor-pointer">
               <CheckCircle2 className="h-3.5 w-3.5"/>
               {isSubmitting ? "Saving..." : "Confirm Temporary Break"}
             </button>

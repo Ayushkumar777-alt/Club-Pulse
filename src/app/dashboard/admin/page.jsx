@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import ThemeToggle from "@/components/ThemeToggle";
+import { calculateMemberInactivity } from "@/lib/scoring";
 import {
   LayoutDashboard,
   Building2,
@@ -55,6 +56,8 @@ const SLUG_TO_LABEL = {
   "events-and-impact": "Events & Impact",
   recruitment: "Recruitment Reviews",
   "recruitment-reviews": "Recruitment Reviews",
+  leaves: "Leave Requests",
+  "leave-requests": "Leave Requests",
   reports: "Reports",
   users: "User Management",
   "user-management": "User Management",
@@ -67,6 +70,7 @@ const LABEL_TO_SLUG = {
   "Contribution Analytics": "analytics",
   "Events & Impact": "events",
   "Recruitment Reviews": "recruitment",
+  "Leave Requests": "leaves",
   "Reports": "reports",
   "User Management": "users",
   "Settings": "settings",
@@ -100,6 +104,9 @@ function AdminDashboardContent() {
     setActiveNav(label);
     const slug = LABEL_TO_SLUG[label] || "overview";
     router.replace(`/dashboard/admin?tab=${slug}`, { scroll: false });
+    if (currentUser?.role === "admin") {
+      loadAdminLiveData();
+    }
   };
 
   useEffect(() => {
@@ -236,143 +243,159 @@ function AdminDashboardContent() {
   ]);
 
   // --- STATE FOR CONTRIBUTION ANALYTICS & MEMBERS ---
-  const [selectedClubId, setSelectedClubId] = useState("club-1");
+  const [selectedClubId, setSelectedClubId] = useState("all");
   const [memberSearch, setMemberSearch] = useState("");
   const [memberRoleFilter, setMemberRoleFilter] = useState("all");
-  const [membersTable, setMembersTable] = useState([
-    { id: 1, name: "Rahul Sharma", role: "Lead", tasks: 25, events: 8, score: 95, status: "Highly Active" },
-    { id: 2, name: "Priya Singh", role: "Core Team", tasks: 18, events: 6, score: 85, status: "Active" },
-    { id: 3, name: "Arjun Mehta", role: "Core Team", tasks: 15, events: 5, score: 80, status: "Active" },
-    { id: 4, name: "Neha Gupta", role: "Member", tasks: 5, events: 2, score: 40, status: "Low" },
-    { id: 5, name: "Karan Verma", role: "Member", tasks: 1, events: 0, score: 20, status: "Inactive" },
-    { id: 6, name: "Riya Patel", role: "Member", tasks: 0, events: 1, score: 10, status: "Inactive" },
-    { id: 7, name: "Aditya Kumar", role: "Member", tasks: 3, events: 0, score: 35, status: "Low" },
-    { id: 8, name: "Sneha Jain", role: "Member", tasks: 1, events: 0, score: 10, status: "Inactive" },
-  ]);
+  const [liveClubs, setLiveClubs] = useState([]);
+  const [liveMembers, setLiveMembers] = useState([]);
+  const [evidenceQueue, setEvidenceQueue] = useState([]);
+  const [applicationsQueue, setApplicationsQueue] = useState([]);
+  const [leaveRequests, setLeaveRequests] = useState([]);
 
-  // --- STATE FOR EVENTS & IMPACT AUDIT ---
-  const [eventsList, setEventsList] = useState([
-    {
-      id: "ev-1",
-      club: "Technical Club",
-      title: "Fall AI Agent Workshop & LLM Hack",
-      chair: "Rahul Sharma",
-      venue: "Engineering Hall 302",
-      date: "Oct 24, 2026",
-      attendance: 48,
-      status: "pending",
-      fundAmount: "$1,200",
-      attachments: "4 room captures, verified GitHub repo, signed attendee ledger",
-    },
-    {
-      id: "ev-2",
-      club: "Design Guild",
-      title: "Quarterly UI/UX Critique & Portfolio Review",
-      chair: "Maya Lin",
-      venue: "Art Studio 4",
-      date: "Oct 20, 2026",
-      attendance: 34,
-      status: "pending",
-      fundAmount: "$650",
-      attachments: "Figma project URL, catering receipt, attendee sign-in",
-    },
-    {
-      id: "ev-3",
-      club: "Robotics Club",
-      title: "SumoBot Arena & Micro-Controller Workshop",
-      chair: "Liam O'Connor",
-      venue: "MakerLab 101",
-      date: "Oct 18, 2026",
-      attendance: 52,
-      status: "pending",
-      fundAmount: "$1,800",
-      attachments: "Hardware invoices, lab safety sign-off, photo manifest",
-    },
-    {
-      id: "ev-4",
-      club: "Cultural Club",
-      title: "Inter-College Music & Theater Showcase",
-      chair: "Elena Rostova",
-      venue: "Main Auditorium",
-      date: "Oct 12, 2026",
-      attendance: 140,
-      status: "verified",
-      fundAmount: "$2,400",
-      attachments: "Auditorium booking contract, ticket check-in logs",
-    },
-  ]);
-
-  const handleVerifyEvent = (id, clubName, fundAmount) => {
-    setEventsList((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, status: "verified" } : e))
-    );
-    showToast(`Dean sign-off complete: ${clubName} verified and ${fundAmount} grant released!`);
+  const loadAdminLiveData = async () => {
+    try {
+      const [clubsRes, membersRes, evidenceRes, appsRes, leavesRes] = await Promise.all([
+        fetch("/api/clubs"),
+        fetch("/api/members"),
+        fetch("/api/evidence"),
+        fetch("/api/applications"),
+        fetch("/api/members/break-request"),
+      ]);
+      const [clubsData, membersData, evidenceData, appsData, leavesData] = await Promise.all([
+        clubsRes.json(),
+        membersRes.json(),
+        evidenceRes.json(),
+        appsRes.json(),
+        leavesRes.json(),
+      ]);
+      if (clubsData?.success && Array.isArray(clubsData.clubs)) {
+        setLiveClubs(clubsData.clubs);
+      }
+      if (membersData?.success && Array.isArray(membersData.members)) {
+        setLiveMembers(membersData.members);
+      }
+      if (evidenceData?.success && Array.isArray(evidenceData.evidence)) {
+        setEvidenceQueue(evidenceData.evidence);
+      }
+      if (appsData?.success && Array.isArray(appsData.applications)) {
+        setApplicationsQueue(appsData.applications);
+      }
+      if (leavesData?.success && Array.isArray(leavesData.leaves)) {
+        setLeaveRequests(leavesData.leaves);
+      }
+    } catch (err) {
+      console.error("Failed to fetch live admin data:", err);
+    }
   };
 
-  // --- STATE FOR RECRUITMENT REVIEWS ---
-  const [applicationsQueue, setApplicationsQueue] = useState([
-    {
-      id: "app-101",
-      applicant: "Ayush",
-      email: "ayush@campus.edu",
-      department: "Computer Science",
-      year: "2nd Year",
-      clubName: "Technical Club",
-      role: "Core Team — Web Developer",
-      hours: 4,
-      status: "pending",
-      reason: "Excited to contribute to hackathons and build campus student tooling with React & Next.js.",
-    },
-    {
-      id: "app-102",
-      applicant: "Tanya Sharma",
-      email: "tanya.s@campus.edu",
-      department: "Information Systems",
-      year: "3rd Year",
-      clubName: "Marketing Club",
-      role: "General Member & PR Associate",
-      hours: 3,
-      status: "pending",
-      reason: "Experienced in Canva design, managing college fest Instagram pages, and sponsor outreach.",
-    },
-    {
-      id: "app-103",
-      applicant: "Rohan Varma",
-      email: "rohan.v@campus.edu",
-      department: "Mechanical Engineering",
-      year: "1st Year",
-      clubName: "Robotics Lab",
-      role: "Hardware & Sensor Lab Associate",
-      hours: 5,
-      status: "pending",
-      reason: "Passionate about Arduino, soldering, and building battle bots for inter-college leagues.",
-    },
-    {
-      id: "app-104",
-      applicant: "Sanya Kapoor",
-      email: "sanya.k@campus.edu",
-      department: "Media Studies",
-      year: "2nd Year",
-      clubName: "Design Guild",
-      role: "UI/UX Apprentice",
-      hours: 4,
-      status: "pending",
-      reason: "Proficient in Figma and graphic typography; eager to revamp student club brand identities.",
-    },
-  ]);
-
-  const handleApproveApp = (id, name, club) => {
-    setApplicationsQueue((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: "accepted" } : a))
-    );
-    showToast(`Approved: ${name}'s membership in ${club} is confirmed!`);
+  const handleUpdateLeave = async (leaveId, action, memberName, clubName) => {
+    try {
+      const res = await fetch("/api/members/break-request", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: leaveId,
+          action,
+          reviewerName: currentUser?.name || "Dean Admin",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update leave request");
+      }
+      showToast(
+        action === "end_leave"
+          ? `${memberName} (${clubName}) returned to active roster.`
+          : `Acknowledged leave request for ${memberName} (${clubName}).`
+      );
+      loadAdminLiveData();
+    } catch (err) {
+      showToast(err.message || "Could not update leave request.");
+    }
   };
 
-  const handleRejectApp = (id, name) => {
-    setApplicationsQueue((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: "rejected" } : a))
-    );
-    showToast(`Application for ${name} marked as rejected.`);
+  useEffect(() => {
+    if (currentUser?.role === "admin") {
+      loadAdminLiveData();
+    }
+  }, [currentUser]);
+
+  const handleVerifyEvidenceItem = async (id, status, title, clubName) => {
+    try {
+      const res = await fetch("/api/evidence", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          status,
+          verifierId: currentUser?.id || "user-3",
+          verifierName: currentUser?.name || "Dean Admin",
+          disputeReason: status === "disputed" ? "Requires clearer proof or attendance log." : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update evidence status");
+      }
+      setEvidenceQueue((prev) => prev.map((e) => (e.id === id ? data.evidence : e)));
+      showToast(
+        status === "verified"
+          ? `Dean sign-off complete: '${title}' (${clubName}) verified!`
+          : `Submission '${title}' marked as disputed.`
+      );
+      loadAdminLiveData();
+    } catch (err) {
+      showToast(err.message || "Failed to audit submission.");
+    }
+  };
+
+  const handleApproveApp = async (id, name, club) => {
+    try {
+      const res = await fetch("/api/applications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          status: "accepted",
+          reviewerId: currentUser?.id || "user-3",
+          reviewerName: currentUser?.name || "Dean Admin",
+          reviewerNotes: "Approved via Admin Recruitment Reviews.",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to approve application");
+      }
+      setApplicationsQueue((prev) => prev.map((a) => (a.id === id ? data.application : a)));
+      showToast(`Approved: ${name}'s membership in ${club} is confirmed!`);
+      loadAdminLiveData();
+    } catch (err) {
+      showToast(err.message || "Could not approve application.");
+    }
+  };
+
+  const handleRejectApp = async (id, name) => {
+    try {
+      const res = await fetch("/api/applications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          status: "rejected",
+          reviewerId: currentUser?.id || "user-3",
+          reviewerName: currentUser?.name || "Dean Admin",
+          reviewerNotes: "Declined during recruitment review cycle.",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to reject application");
+      }
+      setApplicationsQueue((prev) => prev.map((a) => (a.id === id ? data.application : a)));
+      showToast(`Application for ${name} marked as rejected.`);
+    } catch (err) {
+      showToast(err.message || "Could not reject application.");
+    }
   };
 
   // --- STATE FOR USER MANAGEMENT ---
@@ -442,8 +465,27 @@ function AdminDashboardContent() {
               { label: "Dashboard", icon: LayoutDashboard, badge: "3" },
               { label: "All Clubs", icon: Building2 },
               { label: "Contribution Analytics", icon: Activity },
-              { label: "Events & Impact", icon: Calendar },
-              { label: "Recruitment Reviews", icon: FileCheck },
+              {
+                label: "Events & Impact",
+                icon: Calendar,
+                badge: evidenceQueue.filter((e) => e.status === "unverified").length
+                  ? String(evidenceQueue.filter((e) => e.status === "unverified").length)
+                  : undefined,
+              },
+              {
+                label: "Recruitment Reviews",
+                icon: FileCheck,
+                badge: applicationsQueue.filter((a) => a.status === "pending" || a.status === "under_review").length
+                  ? String(applicationsQueue.filter((a) => a.status === "pending" || a.status === "under_review").length)
+                  : undefined,
+              },
+              {
+                label: "Leave Requests",
+                icon: Clock,
+                badge: leaveRequests.filter((l) => l.status !== "ended").length
+                  ? String(leaveRequests.filter((l) => l.status !== "ended").length)
+                  : undefined,
+              },
               { label: "Reports", icon: FileText, badge: "1" },
               { label: "User Management", icon: UserCheck },
               { label: "Settings", icon: Settings },
@@ -660,6 +702,7 @@ function AdminDashboardContent() {
                 {activeNav === "Contribution Analytics" && "Member Contribution Analytics"}
                 {activeNav === "Events & Impact" && "Events Verification & Impact Audit"}
                 {activeNav === "Recruitment Reviews" && "Recruitment Reviews"}
+                {activeNav === "Leave Requests" && "Member Leave Requests"}
                 {activeNav === "Reports" && "Compliance Reports & Audit Dossiers"}
                 {activeNav === "User Management" && "Campus User Accounts"}
                 {activeNav === "Settings" && "Governance & Audit Parameters"}
@@ -678,14 +721,17 @@ function AdminDashboardContent() {
               </span>
               <button
                 type="button"
+                onClick={() => {
+                  loadAdminLiveData();
+                  showToast("Synced latest applications, leaves & proofs.");
+                }}
                 className={`rounded-full px-4 py-2 text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer ${
                   isDark
                     ? "bg-[#1F2129] text-white border border-white/10 hover:border-white/20"
                     : "bg-white text-slate-800 hover:shadow-md"
                 }`}
               >
-                <span>Today</span>
-                <ChevronDown className="h-3 w-3 text-slate-500" />
+                <span>Refresh Live</span>
               </button>
             </div>
           </div>
@@ -698,6 +744,7 @@ function AdminDashboardContent() {
               { label: "Contribution Analytics", icon: Activity },
               { label: "Events & Impact", icon: Calendar },
               { label: "Recruitment Reviews", icon: FileCheck },
+              { label: "Leave Requests", icon: Clock },
               { label: "Reports", icon: FileText },
               { label: "User Management", icon: UserCheck },
               { label: "Settings", icon: Settings },
@@ -1141,7 +1188,39 @@ function AdminDashboardContent() {
         {/* ============================================================== */}
         {/* VIEW 3: CONTRIBUTION ANALYTICS & OVERLOAD (SCREEN 5) */}
         {/* ============================================================== */}
-        {activeNav === "Contribution Analytics" && (
+        {activeNav === "Contribution Analytics" && (() => {
+          const scopedMembers = (selectedClubId === "all"
+            ? liveMembers
+            : liveMembers.filter((m) => m.clubId === selectedClubId)
+          ).map((m) => {
+            const inactivity = calculateMemberInactivity(m);
+            const clubObj = liveClubs.find((c) => c.id === m.clubId);
+            return {
+              ...m,
+              clubName: clubObj?.name || m.clubId,
+              computedStatus: inactivity.status,
+              explanation: inactivity.explanation,
+            };
+          });
+          const activeMembersCount = scopedMembers.filter((m) => m.computedStatus === "active").length;
+          const inactiveMembersCount = scopedMembers.filter(
+            (m) => m.computedStatus === "inactive" || m.computedStatus === "low_activity"
+          ).length;
+          const coreTeamCount = scopedMembers.filter((m) => m.clubRole !== "member").length;
+          const filteredScopedMembers = scopedMembers.filter((m) => {
+            const matchesSearch = (m.userName || "").toLowerCase().includes(memberSearch.toLowerCase());
+            const matchesRole =
+              memberRoleFilter === "all"
+                ? true
+                : memberRoleFilter === "lead"
+                ? m.clubRole !== "member"
+                : memberRoleFilter === "inactive"
+                ? m.computedStatus === "inactive" || m.computedStatus === "low_activity"
+                : true;
+            return matchesSearch && matchesRole;
+          });
+
+          return (
           <div className="space-y-6 animate-in fade-in duration-200">
             {/* Club Header & Metrics */}
             <div className={`rounded-3xl border p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6 transition-all duration-300 ${
@@ -1153,31 +1232,29 @@ function AdminDashboardContent() {
                 </div>
                 <div className="space-y-1">
                   <h2 className={`text-2xl font-extrabold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
-                    Technical Club
+                    {selectedClubId === "all"
+                      ? "All Campus Clubs"
+                      : liveClubs.find((c) => c.id === selectedClubId)?.name || "Club Roster"}
                   </h2>
-                  <p className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>Build. Learn. Innovate.</p>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {["Technology", "Workshops", "Hackathons"].map((t) => (
-                      <span key={t} className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                        isDark ? "bg-white/10 text-blue-300 border-white/10" : "bg-blue-50 text-blue-700 border-blue-200/60"
-                      }`}>
-                        {t}
-                      </span>
-                    ))}
-                  </div>
+                  <p className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                    Live member activity status, attendance rate, workload hours & contribution scores
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-6 text-xs">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Faculty Coordinator</span>
-                  <span className={`font-extrabold text-sm mt-0.5 block ${isDark ? "text-white" : "text-slate-900"}`}>Dr. S. Verma</span>
-                </div>
-                <div className={`h-8 w-px hidden sm:block ${isDark ? "bg-white/10" : "bg-slate-200"}`} />
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Club Lead</span>
-                  <span className={`font-extrabold text-sm mt-0.5 block ${isDark ? "text-white" : "text-slate-900"}`}>Rahul Sharma</span>
-                </div>
+              <div className="flex items-center gap-3 text-xs">
+                <select
+                  value={selectedClubId}
+                  onChange={(e) => setSelectedClubId(e.target.value)}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                    isDark ? "bg-[#22242D] border border-white/10 text-slate-200" : "bg-slate-50 border border-slate-200 text-slate-700"
+                  }`}
+                >
+                  <option value="all">All Clubs ({liveMembers.length} tracked)</option>
+                  {liveClubs.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -1186,26 +1263,26 @@ function AdminDashboardContent() {
               <div className={`p-5 rounded-2xl border shadow-xs transition-all duration-300 ${
                 isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200/90 text-slate-900"
               }`}>
-                <span className={`text-2xl font-extrabold font-mono block ${isDark ? "text-white" : "text-slate-900"}`}>450</span>
-                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Total Members</span>
+                <span className={`text-2xl font-extrabold font-mono block ${isDark ? "text-white" : "text-slate-900"}`}>{scopedMembers.length}</span>
+                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Tracked Members</span>
               </div>
               <div className={`p-5 rounded-2xl border shadow-xs transition-all duration-300 ${
                 isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200/90 text-slate-900"
               }`}>
-                <span className={`text-2xl font-extrabold font-mono block ${isDark ? "text-white" : "text-slate-900"}`}>120</span>
-                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Active Members (26%)</span>
+                <span className={`text-2xl font-extrabold font-mono block ${isDark ? "text-white" : "text-slate-900"}`}>{activeMembersCount}</span>
+                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Active Members</span>
               </div>
               <div className={`p-5 rounded-2xl border shadow-xs transition-all duration-300 ${
                 isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200/90 text-slate-900"
               }`}>
-                <span className="text-2xl font-extrabold text-rose-500 font-mono block">320</span>
-                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Inactive Members</span>
+                <span className="text-2xl font-extrabold text-rose-500 font-mono block">{inactiveMembersCount}</span>
+                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Low / Inactive Members</span>
               </div>
               <div className={`p-5 rounded-2xl border shadow-xs transition-all duration-300 ${
                 isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200/90 text-slate-900"
               }`}>
-                <span className={`text-2xl font-extrabold font-mono block ${isDark ? "text-white" : "text-slate-900"}`}>8</span>
-                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Core Team Members</span>
+                <span className={`text-2xl font-extrabold font-mono block ${isDark ? "text-white" : "text-slate-900"}`}>{coreTeamCount}</span>
+                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Leadership & Core Team</span>
               </div>
             </section>
 
@@ -1218,7 +1295,7 @@ function AdminDashboardContent() {
               }`}>
                 <div>
                   <h3 className={`text-base font-bold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>Member Contributions</h3>
-                  <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>Individual workload, event attendance, and activity rating</p>
+                  <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>Live workload hours, tasks completed, attendance, and inactivity scoring</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="relative">
@@ -1241,8 +1318,8 @@ function AdminDashboardContent() {
                     }`}
                   >
                     <option value="all">All Members</option>
-                    <option value="lead">Leadership</option>
-                    <option value="inactive">Inactive Only</option>
+                    <option value="lead">Leadership & Core</option>
+                    <option value="inactive">Low / Inactive Only</option>
                   </select>
                 </div>
               </div>
@@ -1253,63 +1330,76 @@ function AdminDashboardContent() {
                     <tr className={`border-b text-[11px] font-bold uppercase tracking-wider ${
                       isDark ? "border-white/10 bg-white/5 text-slate-400" : "border-slate-100 bg-slate-50/70 text-slate-500"
                     }`}>
-                      <th className="py-3 px-5">#</th>
                       <th className="py-3 px-5">Name</th>
-                      <th className="py-3 px-5">Role</th>
-                      <th className="py-3 px-5 text-center">Tasks Completed</th>
-                      <th className="py-3 px-5 text-center">Events Participated</th>
+                      <th className="py-3 px-5">Club / Role</th>
+                      <th className="py-3 px-5 text-center">Tasks Done / Pending</th>
+                      <th className="py-3 px-5 text-center">Weekly Load</th>
+                      <th className="py-3 px-5 text-center">Attendance</th>
                       <th className="py-3 px-5 w-44">Contribution Score</th>
-                      <th className="py-3 px-5 text-center">Status</th>
+                      <th className="py-3 px-5 text-center">Activity Status</th>
                     </tr>
                   </thead>
                   <tbody className={`divide-y ${isDark ? "divide-white/10 text-slate-200" : "divide-slate-100 text-slate-700"}`}>
-                    {membersTable
-                      .filter((m) => m.name.toLowerCase().includes(memberSearch.toLowerCase()))
-                      .map((m) => (
-                        <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3.5 px-5 font-mono text-slate-400 font-semibold">{m.id}</td>
-                          <td className="py-3.5 px-5 font-bold text-slate-900">{m.name}</td>
-                          <td className="py-3.5 px-5 text-slate-600 font-medium">{m.role}</td>
-                          <td className="py-3.5 px-5 text-center font-mono font-bold text-slate-800">{m.tasks}</td>
-                          <td className="py-3.5 px-5 text-center font-mono font-bold text-slate-800">{m.events}</td>
-                          <td className="py-3.5 px-5">
-                            <div className="flex items-center gap-3">
-                              <div className="w-24 bg-slate-100 h-2 rounded-full overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full ${
-                                    m.score >= 80 ? "bg-emerald-500" : m.score >= 35 ? "bg-amber-500" : "bg-rose-500"
-                                  }`}
-                                  style={{ width: `${m.score}%` }}
-                                />
-                              </div>
-                              <span className="font-mono font-bold text-slate-800 text-[11px]">{m.score}</span>
+                    {filteredScopedMembers.map((m) => (
+                      <tr key={m.id} className={isDark ? "hover:bg-white/5 transition-colors" : "hover:bg-slate-50/80 transition-colors"}>
+                        <td className="py-3.5 px-5">
+                          <span className={`font-bold block ${isDark ? "text-white" : "text-slate-900"}`}>{m.userName}</span>
+                          <span className="text-[11px] text-slate-400">Last active: {m.lastActiveAt}</span>
+                        </td>
+                        <td className="py-3.5 px-5 font-medium">
+                          <span className="block">{m.clubName}</span>
+                          <span className="text-[11px] text-slate-400 uppercase">{m.clubRole}</span>
+                        </td>
+                        <td className="py-3.5 px-5 text-center font-mono font-bold">
+                          {m.tasksCompleted || 0} / {m.tasksPending || 0}
+                        </td>
+                        <td className="py-3.5 px-5 text-center font-mono font-bold">
+                          {m.estimatedWeeklyHours || 0}h/wk
+                        </td>
+                        <td className="py-3.5 px-5 text-center font-mono font-bold">
+                          {m.attendanceRate || 0}%
+                        </td>
+                        <td className="py-3.5 px-5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-24 bg-slate-200 dark:bg-white/10 h-2 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  m.contributionScore >= 80 ? "bg-emerald-500" : m.contributionScore >= 40 ? "bg-amber-500" : "bg-rose-500"
+                                }`}
+                                style={{ width: `${m.contributionScore || 0}%` }}
+                              />
                             </div>
-                          </td>
-                          <td className="py-3.5 px-5 text-center">
-                            <span
-                              className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                                m.status === "Highly Active" || m.status === "Active"
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                  : m.status === "Low"
-                                  ? "bg-amber-50 text-amber-700 border-amber-200"
-                                  : "bg-rose-50 text-rose-700 border-rose-200"
-                              }`}
-                            >
-                              {m.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                            <span className="font-mono font-bold text-[11px]">{m.contributionScore || 0}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-5 text-center">
+                          <span
+                            title={m.explanation}
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                              m.computedStatus === "active"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : m.computedStatus === "on_leave"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                : m.computedStatus === "low_activity"
+                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
+                            }`}
+                          >
+                            {m.computedStatus.replace("_", " ").toUpperCase()}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* ============================================================== */}
-        {/* ============================================================== */}
-        {/* VIEW 4: EVENTS & IMPACT VERIFICATION (USER'S CLICKED SECTION) */}
+        {/* VIEW 4: EVENTS & IMPACT VERIFICATION (LIVE EVIDENCE & TASK PROOFS) */}
         {/* ============================================================== */}
         {activeNav === "Events & Impact" && (
           <div className="space-y-6 animate-in fade-in duration-200">
@@ -1318,36 +1408,43 @@ function AdminDashboardContent() {
               <div className={`p-5 rounded-2xl border shadow-xs transition-all duration-300 ${
                 isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200 shadow-xs"
               }`}>
-                <span className="text-2xl font-extrabold text-blue-500 font-mono block">138</span>
-                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Verified Campus Activities</span>
+                <span className="text-2xl font-extrabold text-blue-500 font-mono block">
+                  {evidenceQueue.filter((e) => e.status === "verified").length}
+                </span>
+                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Verified Proofs & Activities</span>
               </div>
               <div className={`p-5 rounded-2xl border shadow-xs transition-all duration-300 ${
                 isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200 shadow-xs"
               }`}>
-                <span className="text-2xl font-extrabold text-emerald-500 font-mono block">$24,500</span>
-                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Disbursed Co-Curricular Funding</span>
+                <span className="text-2xl font-extrabold text-emerald-500 font-mono block">
+                  {evidenceQueue.filter((e) => Boolean(e.taskId)).length}
+                </span>
+                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Task Deliverable Proofs Submitted</span>
               </div>
               <div className={`p-5 rounded-2xl border shadow-xs transition-all duration-300 ${
                 isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200 shadow-xs"
               }`}>
                 <span className={`text-2xl font-extrabold font-mono block ${isDark ? "text-white" : "text-slate-900"}`}>
-                  {eventsList.filter((e) => e.status === "pending").length} Pending
+                  {evidenceQueue.filter((e) => e.status === "unverified").length} Pending
                 </span>
-                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Audit Queue Turnaround: 18.4 hrs</span>
+                <span className={`text-xs font-medium mt-1 block ${isDark ? "text-slate-400" : "text-slate-500"}`}>Requiring Dean Audit Sign-off</span>
               </div>
             </div>
 
             {/* Audit Queue List */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className={`text-base font-bold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>Priority Event Verification Queue</h2>
+                <h2 className={`text-base font-bold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
+                  Priority Evidence & Task Proof Verification Queue
+                </h2>
                 <span className={`text-xs font-bold ${isDark ? "text-slate-400" : "text-slate-500"}`}>
-                  {eventsList.filter((e) => e.status === "pending").length} requiring Dean authorization
+                  {evidenceQueue.filter((e) => e.status === "unverified").length} requiring Dean authorization
                 </span>
               </div>
 
-              {eventsList.map((ev) => {
+              {evidenceQueue.map((ev) => {
                 const isVerified = ev.status === "verified";
+                const isDisputed = ev.status === "disputed";
                 return (
                   <div
                     key={ev.id}
@@ -1357,28 +1454,38 @@ function AdminDashboardContent() {
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-2 text-xs">
-                          <span className={`font-bold font-mono ${isDark ? "text-[#D2F863]" : "text-blue-600"}`}>{ev.club}</span>
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className={`font-bold font-mono ${isDark ? "text-[#D2F863]" : "text-blue-600"}`}>{ev.clubName}</span>
                           <span className={isDark ? "text-white/20" : "text-slate-300"}>•</span>
-                          <span className={isDark ? "text-slate-300" : "text-slate-500"}>{ev.chair}</span>
+                          <span className={isDark ? "text-slate-300" : "text-slate-500"}>Submitted by {ev.submittedByName}</span>
                           <span className={isDark ? "text-white/20" : "text-slate-300"}>•</span>
-                          <span className={isDark ? "text-slate-300" : "text-slate-500"}>{ev.venue}</span>
+                          <span className={isDark ? "text-slate-300" : "text-slate-500"}>{ev.category}</span>
+                          {ev.taskTitle && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                              Task Proof: {ev.taskTitle}
+                            </span>
+                          )}
                         </div>
                         <h3 className={`text-base font-bold mt-1 ${isDark ? "text-white" : "text-slate-900"}`}>{ev.title}</h3>
+                        <p className={`text-xs mt-1 leading-relaxed ${isDark ? "text-slate-300" : "text-slate-600"}`}>{ev.description}</p>
                       </div>
 
                       <span
-                        className={`self-start px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1.5 ${
+                        className={`self-start px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1.5 shrink-0 ${
                           isVerified
                             ? isDark ? "bg-emerald-950/40 text-emerald-400 border-emerald-800/40" : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : isDisputed
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
                             : isDark ? "bg-amber-950/40 text-amber-400 border-amber-800/40" : "bg-amber-50 text-amber-700 border-amber-200"
                         }`}
                       >
                         {isVerified ? (
                           <>
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>Signatures Verified</span>
+                            <span>Verified</span>
                           </>
+                        ) : isDisputed ? (
+                          <span>Disputed</span>
                         ) : (
                           <>
                             <Clock className="h-3.5 w-3.5" />
@@ -1388,42 +1495,64 @@ function AdminDashboardContent() {
                       </span>
                     </div>
 
-                    {/* Telemetry info */}
-                    <div className={`grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl text-xs font-mono border ${
-                      isDark ? "bg-[#22242D] border-white/10 text-white" : "bg-slate-50 border-slate-100 text-slate-900"
-                    }`}>
-                      <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Verified Attendance</span>
-                        <span className={`font-bold text-xs mt-0.5 block ${isDark ? "text-white" : "text-slate-900"}`}>{ev.attendance} Attendees</span>
+                    {/* Screenshot / Media Preview */}
+                    {ev.mediaUrls && ev.mediaUrls.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <img
+                          src={ev.mediaUrls[0]}
+                          alt={ev.title}
+                          className="h-40 w-full object-cover rounded-2xl border border-slate-200/70 dark:border-white/10"
+                        />
+                        <div className={`p-3.5 rounded-2xl text-xs font-mono border flex flex-col justify-between ${
+                          isDark ? "bg-[#22242D] border-white/10 text-white" : "bg-slate-50 border-slate-100 text-slate-900"
+                        }`}>
+                          <div>
+                            <span className="text-slate-400 block text-[10px] uppercase font-bold">Attendance / Participants</span>
+                            <span className="font-bold text-xs mt-0.5 block">{ev.attendanceCount || 0}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block text-[10px] uppercase font-bold">Activity Date</span>
+                            <span className="font-bold text-xs mt-0.5 block">{ev.date}</span>
+                          </div>
+                          {ev.reportUrl && (
+                            <a
+                              href={ev.reportUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-blue-600 dark:text-[#D2F863] font-bold hover:underline"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              <span>Open Deliverable / Repo Link</span>
+                            </a>
+                          )}
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Grant Amount</span>
-                        <span className={`font-bold text-xs mt-0.5 block ${isDark ? "text-[#D2F863]" : "text-blue-600"}`}>{ev.fundAmount}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Event Date</span>
-                        <span className={`font-bold text-xs mt-0.5 block ${isDark ? "text-slate-200" : "text-slate-700"}`}>{ev.date}</span>
-                      </div>
-                    </div>
-
-                    <p className={`text-xs flex items-center gap-1.5 ${isDark ? "text-slate-300" : "text-slate-500"}`}>
-                      <FileCheck className={`h-4 w-4 shrink-0 ${isDark ? "text-[#D2F863]" : "text-blue-600"}`} />
-                      <span>{ev.attachments}</span>
-                    </p>
+                    )}
 
                     <div className={`pt-3 border-t flex items-center justify-end gap-3 ${isDark ? "border-white/10" : "border-slate-100"}`}>
                       {!isVerified ? (
-                        <button
-                          type="button"
-                          onClick={() => handleVerifyEvent(ev.id, ev.club, ev.fundAmount)}
-                          className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 active:scale-95 cursor-pointer"
-                        >
-                          <CheckCircle2 className="h-4 w-4" />
-                          <span>Authorize Sign-off & Disburse {ev.fundAmount}</span>
-                        </button>
+                        <>
+                          {!isDisputed && (
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyEvidenceItem(ev.id, "disputed", ev.title, ev.clubName)}
+                              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold transition-colors cursor-pointer"
+                            >
+                              Dispute
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyEvidenceItem(ev.id, "verified", ev.title, ev.clubName)}
+                            className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                            <span>Verify &amp; Approve Proof</span>
+                          </button>
+                        </>
                       ) : (
                         <span className="text-xs font-bold text-emerald-500 flex items-center gap-1">
-                          <Check className="h-4 w-4" /> Grant Released
+                          <Check className="h-4 w-4" /> Verified by {ev.verifiedByName || "Dean Office"}
                         </span>
                       )}
                     </div>
@@ -1435,7 +1564,7 @@ function AdminDashboardContent() {
         )}
 
         {/* ============================================================== */}
-        {/* VIEW 5: RECRUITMENT REVIEWS */}
+        {/* VIEW 5: RECRUITMENT REVIEWS (LIVE STUDENT APPLICATIONS) */}
         {/* ============================================================== */}
         {activeNav === "Recruitment Reviews" && (
           <div className="space-y-6 animate-in fade-in duration-200">
@@ -1445,7 +1574,7 @@ function AdminDashboardContent() {
               <div className={`p-6 border-b flex items-center justify-between ${isDark ? "border-white/10" : "border-slate-100"}`}>
                 <div>
                   <h2 className={`text-base font-bold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>Student Membership Applications</h2>
-                  <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>Approve, under-review, or reject student applicants across all campus organizations</p>
+                  <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>All student club joining applications arrive here in real time for Admin / Dean review</p>
                 </div>
                 <span className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${
                   isDark ? "bg-white/10 text-purple-300 border-white/15" : "bg-purple-50 text-purple-700 border-purple-200"
@@ -1455,63 +1584,189 @@ function AdminDashboardContent() {
               </div>
 
               <div className={`divide-y ${isDark ? "divide-white/10" : "divide-slate-100"}`}>
-                {applicationsQueue.map((app) => (
-                  <div key={app.id} className={`p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
-                    isDark ? "hover:bg-white/5" : "hover:bg-slate-50/50"
-                  }`}>
-                    <div className="space-y-1.5 max-w-2xl">
-                      <div className="flex items-center gap-2.5">
-                        <h4 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{app.applicant}</h4>
-                        <span className={`text-xs font-mono ${isDark ? "text-slate-400" : "text-slate-400"}`}>({app.email})</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          isDark ? "bg-white/10 text-[#D2F863]" : "bg-blue-50 text-blue-700"
-                        }`}>
-                          {app.clubName}
-                        </span>
-                      </div>
-                      <p className={`text-xs font-semibold ${isDark ? "text-slate-300" : "text-slate-700"}`}>
-                        Applying for: <span className={isDark ? "text-blue-400 font-bold" : "text-blue-600 font-bold"}>{app.role}</span> · {app.hours} hrs/wk capacity
-                      </p>
-                      <p className={`text-xs italic p-3 rounded-xl border ${
-                        isDark ? "bg-[#22242D] border-white/10 text-slate-300" : "bg-slate-50 border-slate-100 text-slate-600"
-                      }`}>
-                        "{app.reason}"
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 self-start md:self-center shrink-0">
-                      {app.status === "pending" ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleRejectApp(app.id, app.applicant)}
-                            className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold text-slate-600 transition-colors"
-                          >
-                            Reject
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleApproveApp(app.id, app.applicant, app.clubName)}
-                            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>Approve</span>
-                          </button>
-                        </>
-                      ) : (
-                        <span
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-                            app.status === "accepted"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-rose-50 text-rose-700 border-rose-200"
-                          }`}
-                        >
-                          {app.status.toUpperCase()}
-                        </span>
-                      )}
-                    </div>
+                {applicationsQueue.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    No applications submitted yet.
                   </div>
-                ))}
+                ) : (
+                  applicationsQueue.map((app) => {
+                    const name = app.applicantName || app.applicant || "Student Applicant";
+                    const email = app.applicantEmail || app.email || "";
+                    const role = app.roleApplied || app.role || "General Member";
+                    const hours = app.weeklyHoursAvailable || app.hours || 4;
+                    const isActionable = app.status === "pending" || app.status === "under_review";
+                    return (
+                      <div key={app.id} className={`p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+                        isDark ? "hover:bg-white/5" : "hover:bg-slate-50/50"
+                      }`}>
+                        <div className="space-y-1.5 max-w-2xl">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <h4 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{name}</h4>
+                            <span className="text-xs font-mono text-slate-400">({email})</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              isDark ? "bg-white/10 text-[#D2F863]" : "bg-blue-50 text-blue-700"
+                            }`}>
+                              {app.clubName}
+                            </span>
+                            {app.appliedAt && (
+                              <span className="text-[11px] text-slate-400 font-mono">
+                                Applied {app.appliedAt}
+                              </span>
+                            )}
+                          </div>
+                          <p className={`text-xs font-semibold ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                            Applying for: <span className={isDark ? "text-blue-400 font-bold" : "text-blue-600 font-bold"}>{role}</span> · {hours} hrs/wk capacity
+                            {app.department ? ` · ${app.department} (${app.year || ""})` : ""}
+                          </p>
+                          <p className={`text-xs italic p-3 rounded-xl border ${
+                            isDark ? "bg-[#22242D] border-white/10 text-slate-300" : "bg-slate-50 border-slate-100 text-slate-600"
+                          }`}>
+                            &quot;{app.reason}&quot;
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start md:self-center shrink-0">
+                          {isActionable ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleRejectApp(app.id, name)}
+                                className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleApproveApp(app.id, name, app.clubName)}
+                                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                <span>Approve</span>
+                              </button>
+                            </>
+                          ) : (
+                            <span
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                                app.status === "accepted"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : "bg-rose-50 text-rose-700 border-rose-200"
+                              }`}
+                            >
+                              {app.status.toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* VIEW 5B: LEAVE REQUESTS (MEMBER & CLUB LEAVE LEDGER) */}
+        {/* ============================================================== */}
+        {activeNav === "Leave Requests" && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            <div className={`rounded-3xl border shadow-xs overflow-hidden transition-all duration-300 ${
+              isDark ? "bg-[#1C1E26] border-white/10 text-white" : "bg-white border-slate-200/90 text-slate-900"
+            }`}>
+              <div className={`p-6 border-b flex items-center justify-between ${isDark ? "border-white/10" : "border-slate-100"}`}>
+                <div>
+                  <h2 className={`text-base font-bold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
+                    Member Academic & Personal Leave Requests
+                  </h2>
+                  <p className={`text-xs mt-0.5 ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                    Track which member is on leave, which club they belong to, their reason, and expected return date
+                  </p>
+                </div>
+                <span className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${
+                  isDark ? "bg-white/10 text-blue-300 border-white/15" : "bg-blue-50 text-blue-700 border-blue-200"
+                }`}>
+                  {leaveRequests.filter((l) => l.status !== "ended").length} Active Leaves
+                </span>
+              </div>
+
+              <div className={`divide-y ${isDark ? "divide-white/10" : "divide-slate-100"}`}>
+                {leaveRequests.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    No leave requests recorded yet.
+                  </div>
+                ) : (
+                  leaveRequests.map((leave) => {
+                    const isEnded = leave.status === "ended";
+                    const isAck = leave.status === "acknowledged";
+                    return (
+                      <div key={leave.id} className={`p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+                        isDark ? "hover:bg-white/5" : "hover:bg-slate-50/50"
+                      }`}>
+                        <div className="space-y-1.5 max-w-2xl">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <h4 className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>
+                              {leave.memberName}
+                            </h4>
+                            {leave.memberEmail && (
+                              <span className="text-xs font-mono text-slate-400">({leave.memberEmail})</span>
+                            )}
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              isDark ? "bg-amber-500/20 text-amber-300" : "bg-amber-50 text-amber-700 border border-amber-200"
+                            }`}>
+                              Club: {leave.clubName}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                isEnded
+                                  ? "bg-slate-100 text-slate-600 border-slate-200"
+                                  : isAck
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  : "bg-blue-50 text-blue-700 border-blue-200"
+                              }`}
+                            >
+                              {isEnded ? "RETURNED / ACTIVE" : isAck ? "ACKNOWLEDGED" : "ON LEAVE (EXAM SHIELD)"}
+                            </span>
+                          </div>
+                          <p className={`text-xs font-semibold ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                            Requested: <span className="font-mono">{leave.startDate}</span> · Expected Return:{" "}
+                            <span className={isDark ? "text-[#D2F863] font-mono font-bold" : "text-blue-600 font-mono font-bold"}>
+                              {leave.endDate}
+                            </span>
+                          </p>
+                          <p className={`text-xs italic p-3 rounded-xl border ${
+                            isDark ? "bg-[#22242D] border-white/10 text-slate-300" : "bg-slate-50 border-slate-100 text-slate-600"
+                          }`}>
+                            Reason: &quot;{leave.reason}&quot;
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 self-start md:self-center shrink-0">
+                          {!isEnded && (
+                            <>
+                              {!isAck && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateLeave(leave.id, "acknowledge", leave.memberName, leave.clubName)}
+                                  className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                  <span>Acknowledge</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateLeave(leave.id, "end_leave", leave.memberName, leave.clubName)}
+                                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                Mark Returned
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>

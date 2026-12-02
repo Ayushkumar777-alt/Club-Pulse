@@ -30,6 +30,11 @@ const TaskSchema = new Schema({
     },
     completedAt: { type: String },
     notes: { type: String },
+    proofUrl: { type: String },
+    proofScreenshot: { type: String },
+    proofNotes: { type: String },
+    proofSubmittedAt: { type: String },
+    evidenceId: { type: String },
     isDelegated: { type: Boolean, default: false },
     delegatedFrom: { type: String },
 }, { timestamps: true });

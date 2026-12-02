@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { X, PlusCircle, AlertTriangle } from "lucide-react";
 export default function AssignTaskModal({ clubId, clubName, members, isOpen, onClose, onSuccess, }) {
@@ -10,9 +10,20 @@ export default function AssignTaskModal({ clubId, clubName, members, isOpen, onC
     const [assigneeId, setAssigneeId] = useState(members[0]?.userId || "");
     const [priority, setPriority] = useState("medium");
     const [estimatedHours, setEstimatedHours] = useState(4);
-    const [dueDate, setDueDate] = useState("2026-11-05");
+    const [dueDate, setDueDate] = useState("2026-12-15");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        if (isOpen && members.length > 0 && !members.some((m) => m.userId === assigneeId)) {
+            const eligible = members.filter((m) => m.status !== "on_leave");
+            const sorted = [...(eligible.length > 0 ? eligible : members)].sort(
+                (a, b) => (a.estimatedWeeklyHours || 0) - (b.estimatedWeeklyHours || 0)
+            );
+            setAssigneeId(sorted[0]?.userId || members[0].userId);
+        }
+    }, [isOpen, members, assigneeId]);
+
     if (!isOpen)
         return null;
     const selectedMember = members.find((m) => m.userId === assigneeId);
@@ -39,8 +50,8 @@ export default function AssignTaskModal({ clubId, clubName, members, isOpen, onC
                     assigneeName: assignee?.userName || "Member",
                     assigneeRole: assignee?.clubRole || "Member",
                     assigneeAvatar: assignee?.userAvatar || "",
-                    assignedById: currentUser.id,
-                    assignedByName: currentUser.name,
+                    assignedById: currentUser?.id || "user-2",
+                    assignedByName: currentUser?.name || "Club Leader",
                     priority,
                     estimatedHours,
                     dueDate,
@@ -166,7 +177,7 @@ export default function AssignTaskModal({ clubId, clubName, members, isOpen, onC
             <button type="button" onClick={onClose} className="rounded-xl border border-[#d97706]/30 bg-[#0b0d12] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-[#1a1f2c] hover:text-white transition-colors">
               Cancel
             </button>
-            <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-1.5 rounded-xl btn-gold px-4 py-2 text-xs font-semibold text-slate-950 shadow-md disabled:opacity-50">
+            <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 btn-gold px-4 py-2 text-xs font-bold text-slate-950 shadow-md disabled:opacity-50 cursor-pointer">
               <PlusCircle className="h-3.5 w-3.5"/>
               {isSubmitting ? "Assigning..." : "Assign Task"}
             </button>

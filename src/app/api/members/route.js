@@ -26,19 +26,9 @@ export async function PATCH(request) {
             return NextResponse.json({ success: false, error: "Missing member ID" }, { status: 400 });
         }
         if (action === "send_reminder") {
-            const updated = db.updateMembership(id, {
-                lastReminderSentAt: new Date().toISOString().split("T")[0],
-                inactivityExplanation: note || "Friendly check-in reminder sent by leadership.",
-            });
+            const updated = db.sendCheckInReminder(id, note, leaderName);
             if (!updated) {
                 return NextResponse.json({ success: false, error: "Member not found" }, { status: 404 });
-            }
-            // Add notification for the member
-            const user = db.getUserById(updated.userId);
-            if (user) {
-                // Create friendly reminder notification
-                const notifs = db.getNotifications(user.id);
-                // Note: we can trigger in-app notification directly
             }
             return NextResponse.json({
                 success: true,
